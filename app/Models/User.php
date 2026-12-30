@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Accion;
 use App\Enums\Modulo;
+use App\Models\Concerns\RegistraAutor;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -19,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, RegistraAutor;
 
     protected function casts(): array
     {

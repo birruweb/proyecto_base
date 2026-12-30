@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Accion;
 use App\Enums\Modulo;
+use App\Models\Concerns\RegistraAutor;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['nombre', 'descripcion', 'permisos'])]
 class Rol extends Model
 {
+    use RegistraAutor;
+
     protected $attributes = [
         'es_superadmin' => false,
         'permisos' => '{}',

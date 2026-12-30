@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Roles\Tables;
 
+use App\Filament\Actions\InfoRegistroAction;
 use App\Models\Rol;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -24,6 +25,7 @@ class RolesTable
                     ->sortable(),
             ])
             ->recordActions([
+                InfoRegistroAction::make(),
                 EditAction::make()->authorizationTooltip(),
                 DeleteAction::make()->authorizationTooltip(),
             ]);

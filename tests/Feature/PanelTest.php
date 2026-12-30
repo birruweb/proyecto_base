@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Actions\InfoRegistroAction;
 use App\Filament\Auth\EditarPerfil;
 use App\Filament\Auth\Login;
 use App\Filament\Resources\Productos\Pages\ListProductos;
@@ -180,6 +181,31 @@ class PanelTest extends TestCase
         $this->assertStringNotContainsString('<f>', $hoja);
     }
 
+    public function test_info_muestra_quien_creo_y_modifico_el_producto(): void
+    {
+        $permisos = ['productos' => ['ver', 'crear', 'editar']];
+        $this->entrar(User::factory()->con($permisos)->create(['name' => 'Ana Creadora']));
+        $producto = Producto::create(['nombre' => 'Cable', 'precio' => 10, 'stock' => 5]);
+
+        Livewire::test(ListProductos::class)
+            ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $producto))
+            ->assertMountedActionModalSee(['Ana Creadora', $producto->created_at->format('d/m/Y H:i:s'), 'Sin cambios']);
+
+        $this->travel(1)->hours();
+        $this->entrar(User::factory()->con($permisos)->create(['name' => 'Beto Editor']));
+        Livewire::test(ListProductos::class)
+            ->callAction($this->enFila('edit', $producto), ['stock' => 50])
+            ->assertHasNoFormErrors();
+
+        // Con varias filas también debe abrir, sin error de carga diferida.
+        Producto::create(['nombre' => 'Mouse', 'precio' => 10, 'stock' => 5]);
+
+        Livewire::test(ListProductos::class)
+            ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $producto))
+            ->assertMountedActionModalSee(['Ana Creadora', 'Beto Editor', $producto->refresh()->updated_at->format('d/m/Y H:i:s')])
+            ->assertMountedActionModalDontSee('Sin cambios');
+    }
+
     // ---------- Usuarios ----------
 
     public function test_crear_usuario_cifra_la_password_y_editar_sin_password_la_conserva(): void
@@ -278,6 +304,45 @@ class PanelTest extends TestCase
 
         $jefe = User::factory()->con(['roles' => ['ver', 'editar']])->create();
         $this->assertTrue($jefe->cannot('update', $jefe->rol));
+    }
+
+    public function test_info_en_usuarios_y_roles(): void
+    {
+        $admin = $this->entrar(User::factory()->superadmin()->create(['name' => 'Ana Admin']));
+        $rol = Rol::create(['nombre' => 'Ventas']);
+        $beto = User::factory()->create(['rol_id' => $rol->id]);
+
+        foreach ([[ListRoles::class, $rol], [ListUsuarios::class, $beto]] as [$pagina, $registro]) {
+            Livewire::test($pagina)
+                ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $registro))
+                ->assertMountedActionModalSee(['Ana Admin', 'Sin cambios']);
+
+            $this->travel(1)->hours();
+            $registro->update(['nombre' => 'Ventas 2', 'name' => 'Beto']);
+            $this->assertSame($admin->id, $registro->refresh()->modificado_por);
+
+            Livewire::test($pagina)
+                ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $registro))
+                ->assertMountedActionModalDontSee('Sin cambios');
+        }
+    }
+
+    public function test_entrar_y_salir_no_cuenta_como_modificar_la_cuenta(): void
+    {
+        $usuario = User::factory()->create(['usuario' => 'ana']);
+        $antes = $usuario->refresh()->updated_at;
+        $this->travel(1)->hours();
+
+        Livewire::test(Login::class)
+            ->fillForm(['usuario' => 'ana', 'password' => 'Password123', 'remember' => true])
+            ->call('authenticate')->assertHasNoFormErrors();
+        $this->assertNotNull($usuario->refresh()->remember_token);
+        auth()->logout();
+
+        $usuario->refresh();
+        $this->assertNotNull($usuario->ultimo_acceso);
+        $this->assertNull($usuario->modificado_por);
+        $this->assertTrue($antes->equalTo($usuario->updated_at));
     }
 
     // ---------- Perfil ----------

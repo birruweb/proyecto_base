@@ -26,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (Login $evento): void {
             if ($evento->user instanceof User) {
-                $evento->user->forceFill(['ultimo_acceso' => now()])->saveQuietly();
+                // Sin tocar updated_at: entrar al sistema no es modificar la cuenta.
+                User::withoutTimestamps(fn () => $evento->user->forceFill(['ultimo_acceso' => now()])->saveQuietly());
             }
         });
     }

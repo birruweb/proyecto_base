@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Productos\Tables;
 
+use App\Filament\Actions\InfoRegistroAction;
 use App\Models\Producto;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -48,6 +49,7 @@ class ProductosTable
                     ->query(fn (Builder $query): Builder => $query->stockBajo()),
             ])
             ->recordActions([
+                InfoRegistroAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

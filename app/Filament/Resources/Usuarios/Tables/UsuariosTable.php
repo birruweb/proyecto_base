@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Usuarios\Tables;
 
+use App\Filament\Actions\InfoRegistroAction;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -43,6 +44,7 @@ class UsuariosTable
                 TernaryFilter::make('activo'),
             ])
             ->recordActions([
+                InfoRegistroAction::make(),
                 // authorizationTooltip: en vez de ocultar el botón, explica por qué no se puede.
                 EditAction::make()->authorizationTooltip(),
                 DeleteAction::make()->authorizationTooltip(),
