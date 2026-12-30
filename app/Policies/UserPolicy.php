@@ -21,9 +21,9 @@ class UserPolicy extends ModuloPolicy
             return false;
         }
 
-        // Solo un administrador puede tocar a otro administrador.
+        // Solo un superadmin puede tocar a otro superadmin.
         return $registro->esSuperadmin() && ! $user->esSuperadmin()
-            ? Response::deny('Solo un administrador puede editar esta cuenta.')
+            ? Response::deny('Solo un superadmin puede editar esta cuenta.')
             : true;
     }
 
@@ -38,7 +38,7 @@ class UserPolicy extends ModuloPolicy
         }
 
         return $registro->esSuperadmin() && ! $user->esSuperadmin()
-            ? Response::deny('Solo un administrador puede eliminar esta cuenta.')
+            ? Response::deny('Solo un superadmin puede eliminar esta cuenta.')
             : true;
     }
 }

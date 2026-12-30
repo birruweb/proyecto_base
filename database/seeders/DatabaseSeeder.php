@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Accion;
+use App\Enums\Modulo;
 use App\Models\Producto;
 use App\Models\Rol;
 use App\Models\User;
@@ -15,17 +17,30 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = Rol::firstWhere('es_superadmin', true)
-            ?? tap(new Rol(['nombre' => 'Administrador', 'descripcion' => 'Acceso total al sistema']))
+        $superadmin = Rol::firstWhere('es_superadmin', true)
+            ?? tap(new Rol(['nombre' => 'Superadmin', 'descripcion' => 'Acceso total al sistema']))
                 ->forceFill(['es_superadmin' => true]);
-        $admin->save();
+        $superadmin->save();
 
-        if (! $admin->usuarios()->exists()) {
+        // Todos los módulos, sin eliminar. Después se ajusta en Roles y permisos.
+        Rol::firstOrCreate(
+            ['nombre' => 'Administrador'],
+            [
+                'descripcion' => 'Todos los módulos, sin eliminar',
+                'permisos' => collect(Modulo::cases())
+                    ->mapWithKeys(fn (Modulo $modulo): array => [
+                        $modulo->value => [Accion::Ver->value, Accion::Crear->value, Accion::Editar->value],
+                    ])
+                    ->all(),
+            ],
+        );
+
+        if (! $superadmin->usuarios()->exists()) {
             User::create([
-                'name' => 'Administrador',
+                'name' => 'Superadmin',
                 'usuario' => config('base.admin.usuario'),
                 'password' => $this->passwordInicial(),
-                'rol_id' => $admin->id,
+                'rol_id' => $superadmin->id,
             ]);
         }
 

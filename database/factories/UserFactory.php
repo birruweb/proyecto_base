@@ -28,7 +28,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => ['rol_id' => function () {
             $rol = Rol::firstWhere('es_superadmin', true)
-                ?? (new Rol(['nombre' => 'Administrador']))->forceFill(['es_superadmin' => true]);
+                ?? (new Rol(['nombre' => 'Superadmin']))->forceFill(['es_superadmin' => true]);
             $rol->save();
 
             return $rol->id;

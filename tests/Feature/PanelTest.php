@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Accion;
+use App\Enums\Modulo;
 use App\Filament\Actions\InfoRegistroAction;
 use App\Filament\Auth\EditarPerfil;
 use App\Filament\Auth\Login;
@@ -230,6 +232,28 @@ class PanelTest extends TestCase
         $this->assertTrue(Hash::check('Segura2026', $ana->password));
     }
 
+    public function test_el_usuario_puede_llevar_puntos(): void
+    {
+        $this->entrar(User::factory()->superadmin()->create());
+        $datos = ['name' => 'Alan', 'rol_id' => Rol::create(['nombre' => 'Ventas'])->id, 'password' => 'Segura2026'];
+
+        foreach (['alan birrueta', '.alan', 'alan.', 'alan..birrueta', 'alan@birrueta'] as $invalido) {
+            Livewire::test(ListUsuarios::class)
+                ->callAction(CreateAction::class, [...$datos, 'usuario' => $invalido])
+                ->assertHasFormErrors(['usuario' => 'regex']);
+        }
+
+        Livewire::test(ListUsuarios::class)
+            ->callAction(CreateAction::class, [...$datos, 'usuario' => 'alan.birrueta'])
+            ->assertHasNoFormErrors();
+
+        auth()->logout();
+        Livewire::test(Login::class)
+            ->fillForm(['usuario' => 'alan.birrueta', 'password' => 'Segura2026'])
+            ->call('authenticate')->assertHasNoFormErrors();
+        $this->assertSame('alan.birrueta', auth()->user()->usuario);
+    }
+
     public function test_nadie_puede_eliminarse_desactivarse_ni_cambiarse_el_rol(): void
     {
         $admin = $this->entrar(User::factory()->superadmin()->create());
@@ -285,6 +309,24 @@ class PanelTest extends TestCase
         Livewire::test(EditRol::class, ['record' => $rol->id])
             ->fillForm(['permisos' => ['productos' => ['hackear']]])
             ->call('save')->assertHasFormErrors();
+    }
+
+    public function test_el_seeder_crea_superadmin_y_administrador_sin_eliminar(): void
+    {
+        config(['base.admin' => ['usuario' => 'admin', 'password' => 'Admin123!']]);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame('Superadmin', User::sole()->rol->nombre);
+
+        $rol = Rol::firstWhere('nombre', 'Administrador');
+        $this->assertFalse($rol->es_superadmin);
+
+        foreach (Modulo::cases() as $modulo) {
+            $this->assertTrue($rol->permite($modulo, Accion::Ver));
+            $this->assertTrue($rol->permite($modulo, Accion::Crear));
+            $this->assertTrue($rol->permite($modulo, Accion::Editar));
+            $this->assertFalse($rol->permite($modulo, Accion::Eliminar));
+        }
     }
 
     public function test_roles_protegidos(): void

@@ -22,7 +22,7 @@ class RolPolicy extends ModuloPolicy
         }
 
         if ($registro->es_superadmin) {
-            return Response::deny('El rol de administrador siempre tiene acceso total.');
+            return Response::deny('El rol Superadmin siempre tiene acceso total.');
         }
 
         // Evita que alguien se dé más permisos a sí mismo.
@@ -38,7 +38,7 @@ class RolPolicy extends ModuloPolicy
         }
 
         if ($registro->es_superadmin) {
-            return Response::deny('El rol de administrador no se puede eliminar.');
+            return Response::deny('El rol Superadmin no se puede eliminar.');
         }
 
         return ($registro->usuarios_count ?? $registro->usuarios()->count()) > 0

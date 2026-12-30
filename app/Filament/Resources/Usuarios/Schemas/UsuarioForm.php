@@ -26,7 +26,11 @@ class UsuarioForm
                     ->maxLength(100),
                 TextInput::make('usuario')
                     ->required()
-                    ->alphaDash()
+                    // Letras, números, guiones y puntos intermedios: alan.birrueta
+                    ->regex('/^[\pL\pM\pN_-]+(\.[\pL\pM\pN_-]+)*$/uD')
+                    ->validationMessages([
+                        'regex' => 'Usa solo letras, números, guiones y puntos, sin espacios. El punto no puede ir al inicio, al final ni repetido.',
+                    ])
                     ->maxLength(50)
                     ->unique(ignoreRecord: true)
                     ->autocomplete(false),
@@ -38,7 +42,7 @@ class UsuarioForm
                 Select::make('rol_id')
                     ->label('Rol')
                     ->required()
-                    // Solo un administrador puede nombrar a otro. Filament valida en el
+                    // Solo un superadmin puede nombrar a otro. Filament valida en el
                     // servidor que el valor esté en esta lista.
                     ->options(fn (): array => Rol::query()
                         ->when(! auth()->user()->esSuperadmin(), fn ($query) => $query->where('es_superadmin', false))

@@ -134,20 +134,26 @@ php artisan make:filament-resource Cliente --generate
 
 `--generate` lee la tabla y arma el formulario y las columnas. Después ajusta etiquetas y validaciones, usando Productos como ejemplo. Con `--simple --generate` crea y edita en un modal.
 
-**4.** Entra como administrador y marca los permisos en **Roles y permisos**.
+**4.** Entra como superadmin y marca los permisos en **Roles y permisos**.
 
 Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da `proveedors`. En esos casos ponle el nombre al modelo con `#[Table('proveedores')]`, como en `Rol.php`, y define `$slug` y `$pluralModelLabel` en el Resource, como en `RolResource.php`.
+
+## Roles que ya trae
+
+- **Superadmin:** acceso total. No se puede editar ni eliminar.
+- **Administrador:** ver, crear y editar en todos los módulos, sin eliminar. Se puede ajustar en **Roles y permisos**. Si agregas un módulo después de correr los seeders, márcale ahí los permisos.
+- **Consulta:** solo ve productos. Es de ejemplo y no se crea en producción.
 
 ## Reglas que ya trae
 
 - Nadie puede eliminarse, desactivarse ni cambiarse el rol a sí mismo.
-- Solo un administrador puede editar, eliminar o nombrar a otro.
+- Solo un superadmin puede editar, eliminar o nombrar a otro.
 - Nadie puede cambiar los permisos de su propio rol.
 - No se puede eliminar un rol que tenga usuarios.
 - Desactivar a alguien le corta el acceso de inmediato.
 - El login limita los intentos seguidos.
 
-Dar permisos de **Usuarios** y **Roles** juntos equivale casi a ser administrador, porque esa persona puede crear un rol con todo y asignarlo a otra cuenta. Dáselos solo a gente de confianza.
+Dar permisos de **Usuarios** y **Roles** juntos equivale casi a ser superadmin, porque esa persona puede crear un rol con todo y asignarlo a otra cuenta. El rol Administrador que viene incluido los tiene: dáselo solo a gente de confianza.
 
 ## Pruebas
 
