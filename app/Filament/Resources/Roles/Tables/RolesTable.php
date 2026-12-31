@@ -25,9 +25,9 @@ class RolesTable
                     ->sortable(),
             ])
             ->recordActions([
-                InfoRegistroAction::make(),
                 EditAction::make()->authorizationTooltip(),
                 DeleteAction::make()->authorizationTooltip(),
+                InfoRegistroAction::make(),
             ]);
     }
 }

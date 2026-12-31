@@ -47,10 +47,10 @@ class UsuariosTable
             // Filtra al cambiar cada opción, sin botón de aplicar.
             ->deferFilters(false)
             ->recordActions([
-                InfoRegistroAction::make(),
                 // authorizationTooltip: en vez de ocultar el botón, explica por qué no se puede.
                 EditAction::make()->authorizationTooltip(),
                 DeleteAction::make()->authorizationTooltip(),
+                InfoRegistroAction::make(),
             ]);
     }
 }

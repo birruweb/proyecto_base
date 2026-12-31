@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
@@ -23,6 +25,16 @@ class AppServiceProvider extends ServiceProvider
 
         // Regla de contraseñas para todo el sistema.
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        // En todas las tablas, los botones de cada fila van solo con icono y su nombre en el tooltip.
+        // Cada acción de fila necesita un icono; Editar y Borrar ya lo traen.
+        Table::configureUsing(fn (Table $table) => $table->modifyUngroupedRecordActionsUsing(
+            fn (Action $action) => $action
+                ->iconButton()
+                ->tooltip(fn (Action $action) => $action->getLabel())
+                // Solo con el mouse: al cerrar una ventana el foco vuelve al botón y el tooltip se quedaba visible.
+                ->extraAttributes(['data-tippy-trigger' => 'mouseenter'], merge: true),
+        ));
 
         Event::listen(function (Login $evento): void {
             if ($evento->user instanceof User) {

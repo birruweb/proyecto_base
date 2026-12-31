@@ -52,9 +52,9 @@ class ProductosTable
             // Filtra al cambiar cada opción, sin botón de aplicar.
             ->deferFilters(false)
             ->recordActions([
-                InfoRegistroAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
+                InfoRegistroAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

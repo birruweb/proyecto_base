@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Botón "!" que muestra quién creó y modificó un registro, y cuándo.
  * El modelo debe usar el trait RegistraAutor.
+ * El icono sin texto y el tooltip los pone AppServiceProvider para todas las tablas.
  */
 class InfoRegistroAction extends Action
 {
@@ -26,11 +27,8 @@ class InfoRegistroAction extends Action
 
         // Se consulta al abrir la ventana, no por cada fila de la tabla.
         $this
-            // Sin tooltip(): al cerrar la ventana el foco vuelve al botón y se quedaba visible.
-            // La etiqueta ya aparece al pasar el mouse.
             ->label('Información del registro')
             ->icon(Heroicon::OutlinedExclamationCircle)
-            ->iconButton()
             ->color('gray')
             ->modalWidth(Width::Large)
             ->modalSubmitAction(false)
