@@ -20,6 +20,7 @@ class Resumen extends StatsOverviewWidget
         $tarjetas = [];
 
         // Cada quien ve solo las tarjetas de los módulos que puede ver.
+        // ejemplo:inicio
         if ($usuario->can('viewAny', Producto::class)) {
             $bajos = Producto::stockBajo()->count();
             $valor = (float) Producto::where('activo', true)->sum(DB::raw('precio * stock'));
@@ -33,6 +34,7 @@ class Resumen extends StatsOverviewWidget
                 ->description(Producto::STOCK_BAJO.' piezas o menos')
                 ->color($bajos > 0 ? 'danger' : 'success');
         }
+        // ejemplo:fin
 
         if ($usuario->can('viewAny', User::class)) {
             $tarjetas[] = Stat::make('Usuarios activos', User::where('activo', true)->count())

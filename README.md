@@ -60,6 +60,16 @@ Por cada proyecto nuevo:
    php artisan serve
    ```
 
+<!-- ejemplo:inicio -->
+5. Cuando ya no necesites Productos como ejemplo, haz commit de tus cambios y bórralo por completo:
+
+   ```bash
+   php artisan base:quitar-productos
+   ```
+
+   Al final pregunta si quieres recrear la base de datos, porque eso borra todos sus datos.
+<!-- ejemplo:fin -->
+
 Cada copia es independiente: los cambios que hagas después en esta base no le llegan. Para tener dos proyectos abiertos a la vez, inicia el segundo con `php artisan serve --port=8001`.
 
 **Que vaya más rápido en local:** activa OPcache quitando el `;` de `zend_extension=opcache` en el `php.ini` que muestra `php --ini`, y reinicia el servidor.
@@ -158,7 +168,11 @@ Si olvidas la Policy, el panel da error a propósito, para que ningún módulo q
 php artisan make:filament-resource Cliente --generate
 ```
 
-`--generate` lee la tabla y arma el formulario y las columnas. Después ajusta etiquetas y validaciones, usando Productos como ejemplo. Con `--simple --generate` crea y edita en un modal.
+`--generate` lee la tabla y arma el formulario y las columnas. Después ajusta etiquetas y validaciones. Con `--simple --generate` crea y edita en un modal.
+
+<!-- ejemplo:inicio -->
+Usa Productos como ejemplo.
+<!-- ejemplo:fin -->
 
 **4.** Entra como superadmin y marca los permisos en **Roles y permisos**.
 
@@ -207,7 +221,9 @@ Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da 
 
 - **Superadmin:** acceso total. No se puede editar ni eliminar.
 - **Administrador:** ver, crear y editar en todos los módulos, sin eliminar. En **Roles y permisos** solo puede ver. Se puede ajustar en **Roles y permisos**. Si agregas un módulo después de correr los seeders, márcale ahí los permisos.
+<!-- ejemplo:inicio -->
 - **Consulta:** solo ve productos. Es de ejemplo y no se crea en producción.
+<!-- ejemplo:fin -->
 
 ## Reglas que ya trae
 

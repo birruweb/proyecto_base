@@ -8,14 +8,18 @@ namespace App\Enums;
  */
 enum Modulo: string
 {
+    // ejemplo:inicio
     case Productos = 'productos';
+    // ejemplo:fin
     case Usuarios = 'usuarios';
     case Roles = 'roles';
 
     public function etiqueta(): string
     {
         return match ($this) {
+            // ejemplo:inicio
             self::Productos => 'Productos',
+            // ejemplo:fin
             self::Usuarios => 'Usuarios',
             self::Roles => 'Roles y permisos',
         };

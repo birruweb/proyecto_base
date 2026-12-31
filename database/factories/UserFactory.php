@@ -37,7 +37,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Ejemplo: User::factory()->con(['productos' => ['ver', 'editar']])->create()
+     * Ejemplo: User::factory()->con(['usuarios' => ['ver', 'editar']])->create()
      *
      * @param  array<string, array<string>>  $permisos
      */

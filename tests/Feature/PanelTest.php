@@ -9,19 +9,14 @@ use App\Filament\Actions\FormatoExcel;
 use App\Filament\Actions\InfoRegistroAction;
 use App\Filament\Auth\EditarPerfil;
 use App\Filament\Auth\Login;
-use App\Filament\Resources\Productos\Pages\ListProductos;
 use App\Filament\Resources\Roles\Pages\CreateRol;
 use App\Filament\Resources\Roles\Pages\EditRol;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Usuarios\Pages\ListUsuarios;
-use App\Models\Producto;
 use App\Models\Rol;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\Testing\TestAction;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,38 +26,10 @@ use Livewire\Livewire;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
-use ZipArchive;
 
 class PanelTest extends TestCase
 {
     use RefreshDatabase;
-
-    private function entrar(User $usuario): User
-    {
-        $this->actingAs($usuario);
-
-        return $usuario;
-    }
-
-    private function enFila(string $accion, $registro): TestAction
-    {
-        return TestAction::make($accion)->table($registro);
-    }
-
-    /** Contenido de la primera hoja de un Excel descargado. */
-    private function hojaDeExcel(array $descarga): string
-    {
-        $archivo = tempnam(sys_get_temp_dir(), 'xlsx');
-
-        file_put_contents($archivo, base64_decode($descarga['content']));
-        $zip = new ZipArchive;
-        $this->assertTrue($zip->open($archivo));
-        $hoja = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        unlink($archivo);
-
-        return $hoja;
-    }
 
     // ---------- Acceso ----------
 
@@ -86,7 +53,6 @@ class PanelTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertNotNull(User::sole()->ultimo_acceso);
-        $this->assertSame(3, Producto::count());
 
         // La contraseña de ejemplo es temporal: primero hay que cambiarla.
         $this->get('/admin')->assertRedirect('/admin/profile');
@@ -94,7 +60,7 @@ class PanelTest extends TestCase
         session()->flush(); // la sesión de prueba guarda la contraseña anterior
         $this->entrar(User::sole());
 
-        foreach (['', '/productos', '/usuarios', '/roles', '/roles/crear', '/profile'] as $ruta) {
+        foreach (['', '/usuarios', '/roles', '/roles/crear', '/profile'] as $ruta) {
             $this->get('/admin'.$ruta)->assertOk();
         }
     }
@@ -127,72 +93,44 @@ class PanelTest extends TestCase
 
     public function test_cada_rol_ve_solo_sus_modulos(): void
     {
-        $this->entrar(User::factory()->con(['productos' => ['ver']])->create());
+        $this->entrar(User::factory()->con(['usuarios' => ['ver']])->create());
 
-        $this->get('/admin')->assertOk()->assertSee('Productos')->assertDontSee('Roles y permisos');
-        $this->get('/admin/productos')->assertOk();
-        $this->get('/admin/usuarios')->assertForbidden();
+        $this->get('/admin')->assertOk()->assertSee('Usuarios')->assertDontSee('Roles y permisos');
+        $this->get('/admin/usuarios')->assertOk();
         $this->get('/admin/roles')->assertForbidden();
     }
 
     public function test_solo_ver_no_deja_crear_editar_ni_eliminar(): void
     {
-        $producto = Producto::create(['nombre' => 'Cable', 'precio' => 10, 'stock' => 5]);
-        $this->entrar(User::factory()->con(['productos' => ['ver']])->create());
+        $otro = User::factory()->create();
+        $lector = $this->entrar(User::factory()->con(['usuarios' => ['ver']])->create());
 
-        Livewire::test(ListProductos::class)
-            ->assertCanSeeTableRecords([$producto])
-            ->assertActionHidden(CreateAction::class)
-            ->assertActionHidden($this->enFila(EditAction::getDefaultName(), $producto))
-            ->assertActionHidden($this->enFila(DeleteAction::getDefaultName(), $producto));
+        Livewire::test(ListUsuarios::class)
+            ->assertCanSeeTableRecords([$otro])
+            ->assertActionHidden(CreateAction::class);
+
+        foreach (['create', 'update', 'delete'] as $accion) {
+            $this->assertTrue($lector->cannot($accion, $accion === 'create' ? User::class : $otro));
+        }
     }
 
     public function test_sin_ver_los_demas_permisos_no_sirven(): void
     {
-        $this->entrar(User::factory()->con(['productos' => ['crear', 'editar']])->create());
+        $this->entrar(User::factory()->con(['usuarios' => ['crear', 'editar']])->create());
 
-        $this->get('/admin/productos')->assertForbidden();
-    }
-
-    // ---------- Productos ----------
-
-    public function test_crud_de_productos(): void
-    {
-        $this->entrar(User::factory()->con(['productos' => ['ver', 'crear', 'editar', 'eliminar']])->create());
-
-        Livewire::test(ListProductos::class)
-            ->callAction(CreateAction::class, ['nombre' => '', 'precio' => -1, 'stock' => 1.5])
-            ->assertHasFormErrors(['nombre' => 'required', 'precio' => 'min', 'stock' => 'integer']);
-
-        Livewire::test(ListProductos::class)
-            ->callAction(CreateAction::class, ['nombre' => 'Cable HDMI', 'precio' => 120.5, 'stock' => 8])
-            ->assertHasNoFormErrors();
-
-        $producto = Producto::sole();
-        $this->assertSame('120.50', $producto->precio);
-        $this->assertTrue($producto->activo);
-
-        Livewire::test(ListProductos::class)
-            ->callAction($this->enFila('edit', $producto), ['stock' => 50])
-            ->assertHasNoFormErrors();
-        $this->assertSame(50, $producto->refresh()->stock);
-
-        Livewire::test(ListProductos::class)->callAction($this->enFila('delete', $producto));
-        $this->assertModelMissing($producto);
+        $this->get('/admin/usuarios')->assertForbidden();
     }
 
     public function test_los_filtros_van_arriba_y_al_instante_salvo_excepcion(): void
     {
         $this->entrar(User::factory()->superadmin()->create());
 
-        foreach ([ListProductos::class, ListUsuarios::class] as $pagina) {
-            $tabla = Livewire::test($pagina)->instance()->getTable();
-            $this->assertSame(FiltersLayout::AboveContent, $tabla->getFiltersLayout());
-            $this->assertFalse($tabla->hasDeferredFilters());
-        }
+        $tabla = Livewire::test(ListUsuarios::class)->instance()->getTable();
+        $this->assertSame(FiltersLayout::AboveContent, $tabla->getFiltersLayout());
+        $this->assertFalse($tabla->hasDeferredFilters());
 
         // Lo que indique una tabla le gana a la configuración general.
-        $excepcion = new class extends ListProductos
+        $excepcion = new class extends ListUsuarios
         {
             public function table(Table $table): Table
             {
@@ -204,32 +142,9 @@ class PanelTest extends TestCase
         $this->assertTrue($tabla->hasDeferredFilters());
     }
 
-    public function test_exportar_productos_a_excel_respeta_los_filtros(): void
-    {
-        Producto::create(['nombre' => '=1+1', 'precio' => 120.5, 'stock' => 5]);
-        Producto::create(['nombre' => 'Monitor', 'precio' => 10, 'stock' => 500]);
-        $this->entrar(User::factory()->con(['productos' => ['ver']])->create());
-
-        $descarga = Livewire::test(ListProductos::class)
-            ->filterTable('stock_bajo')
-            ->callAction('exportar')
-            ->assertFileDownloaded('productos-'.now()->format('Y-m-d').'.xlsx')
-            ->effects['download'];
-
-        $hoja = $this->hojaDeExcel($descarga);
-
-        $this->assertStringContainsString('Descripción', $hoja);
-        $this->assertStringContainsString('<v>120.5</v>', $hoja);
-        $this->assertStringNotContainsString('Monitor', $hoja);
-
-        // Un texto con "=" se guarda como texto, no como fórmula.
-        $this->assertStringContainsString('<t>=1+1</t>', $hoja);
-        $this->assertStringNotContainsString('<f>', $hoja);
-    }
-
     public function test_el_boton_de_excel_se_adapta_a_cada_modulo(): void
     {
-        $admin = $this->entrar(User::factory()->superadmin()->create());
+        $admin = $this->entrar(User::factory()->superadmin()->create(['name' => '=1+1']));
 
         // Otro módulo, con una relación, una función y otro nombre de archivo.
         $usuarios = new class extends ListUsuarios
@@ -241,9 +156,12 @@ class PanelTest extends TestCase
                         ->label('Descargar lista')
                         ->archivo('personal')
                         ->columnas([
+                            'Nombre' => 'name',
                             'Rol' => 'rol.nombre',
+                            'Saldo' => fn (): string => '120.50',
                             'Saludo' => fn (User $usuario): string => "Hola {$usuario->usuario}",
-                        ]),
+                        ])
+                        ->moneda(['Saldo']),
                     ExportarExcelAction::make('reporte')->formato(ReporteDePrueba::class),
                 ];
             }
@@ -256,36 +174,17 @@ class PanelTest extends TestCase
         $this->assertStringContainsString('<t>Superadmin</t>', $hoja);
         $this->assertStringContainsString("<t>Hola {$admin->usuario}</t>", $hoja);
 
+        $this->assertStringContainsString('<v>120.5</v>', $hoja);
+
+        // Un texto con "=" se guarda como texto, no como fórmula.
+        $this->assertStringContainsString('<t>=1+1</t>', $hoja);
+        $this->assertStringNotContainsString('<f>', $hoja);
+
         // Formato propio: la clase escribe todo el contenido.
         $hoja = $this->hojaDeExcel($pagina->callAction('reporte')
             ->assertFileDownloaded('usuarios-'.now()->format('Y-m-d').'.xlsx')->effects['download']);
         $this->assertStringContainsString('<t>Total de registros</t>', $hoja);
         $this->assertStringContainsString('<v>1</v>', $hoja);
-    }
-
-    public function test_info_muestra_quien_creo_y_modifico_el_producto(): void
-    {
-        $permisos = ['productos' => ['ver', 'crear', 'editar']];
-        $this->entrar(User::factory()->con($permisos)->create(['name' => 'Ana Creadora']));
-        $producto = Producto::create(['nombre' => 'Cable', 'precio' => 10, 'stock' => 5]);
-
-        Livewire::test(ListProductos::class)
-            ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $producto))
-            ->assertMountedActionModalSee(['Ana Creadora', $producto->created_at->format('d/m/Y H:i:s'), 'Sin cambios']);
-
-        $this->travel(1)->hours();
-        $this->entrar(User::factory()->con($permisos)->create(['name' => 'Beto Editor']));
-        Livewire::test(ListProductos::class)
-            ->callAction($this->enFila('edit', $producto), ['stock' => 50])
-            ->assertHasNoFormErrors();
-
-        // Con varias filas también debe abrir, sin error de carga diferida.
-        Producto::create(['nombre' => 'Mouse', 'precio' => 10, 'stock' => 5]);
-
-        Livewire::test(ListProductos::class)
-            ->mountAction($this->enFila(InfoRegistroAction::getDefaultName(), $producto))
-            ->assertMountedActionModalSee(['Ana Creadora', 'Beto Editor', $producto->refresh()->updated_at->format('d/m/Y H:i:s')])
-            ->assertMountedActionModalDontSee('Sin cambios');
     }
 
     // ---------- Usuarios ----------
@@ -373,21 +272,21 @@ class PanelTest extends TestCase
         $this->entrar(User::factory()->superadmin()->create());
 
         Livewire::test(CreateRol::class)
-            ->fillForm(['nombre' => 'Almacén', 'permisos' => ['productos' => ['ver', 'editar']]])
+            ->fillForm(['nombre' => 'Almacén', 'permisos' => ['usuarios' => ['ver', 'editar']]])
             ->call('create')->assertHasNoFormErrors();
 
         $rol = Rol::firstWhere('nombre', 'Almacén');
-        $this->assertSame(['ver', 'editar'], $rol->permisos['productos']);
+        $this->assertSame(['ver', 'editar'], $rol->permisos['usuarios']);
 
         Livewire::test(EditRol::class, ['record' => $rol->id])
-            ->assertFormSet(['permisos.productos' => ['ver', 'editar']])
-            ->fillForm(['permisos' => ['productos' => ['ver']]])
+            ->assertFormSet(['permisos.usuarios' => ['ver', 'editar']])
+            ->fillForm(['permisos' => ['usuarios' => ['ver']]])
             ->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['ver'], $rol->refresh()->permisos['productos']);
+        $this->assertSame(['ver'], $rol->refresh()->permisos['usuarios']);
 
         // Un permiso inventado no pasa la validación.
         Livewire::test(EditRol::class, ['record' => $rol->id])
-            ->fillForm(['permisos' => ['productos' => ['hackear']]])
+            ->fillForm(['permisos' => ['usuarios' => ['hackear']]])
             ->call('save')->assertHasFormErrors();
     }
 
@@ -479,7 +378,7 @@ class PanelTest extends TestCase
         $this->assertTrue($ana->debe_cambiar_password);
 
         $this->entrar($ana);
-        foreach (['', '/productos', '/usuarios', '/roles'] as $ruta) {
+        foreach (['', '/usuarios', '/roles'] as $ruta) {
             $this->get('/admin'.$ruta)->assertRedirect('/admin/profile');
         }
         $this->get('/admin/profile')->assertOk()->assertSee('Cambia tu contraseña');
@@ -496,7 +395,7 @@ class PanelTest extends TestCase
         $this->assertSame('Ana', $ana->name);
         session()->flush(); // la sesión de prueba guarda la contraseña anterior
         $this->entrar($ana);
-        $this->get('/admin/productos')->assertOk();
+        $this->get('/admin/usuarios')->assertOk();
 
         // Editar otros datos no la vuelve temporal; ponerle otra contraseña sí.
         $this->entrar($jefe);
@@ -509,7 +408,7 @@ class PanelTest extends TestCase
         config(['base.cambiar_password_temporal' => false]);
         session()->flush();
         $this->entrar($ana);
-        $this->get('/admin/productos')->assertOk();
+        $this->get('/admin/usuarios')->assertOk();
     }
 
     public function test_cambiar_mi_password_pide_la_actual(): void

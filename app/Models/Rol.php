@@ -26,7 +26,7 @@ class Rol extends Model
     {
         return [
             'es_superadmin' => 'boolean',
-            'permisos' => 'array', // {"productos": ["ver", "crear"], ...}
+            'permisos' => 'array', // {"usuarios": ["ver", "crear"], ...}
         ];
     }
 

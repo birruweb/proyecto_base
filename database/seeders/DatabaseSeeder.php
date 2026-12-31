@@ -47,6 +47,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // ejemplo:inicio
         // Datos de ejemplo: solo fuera de producción.
         if (! app()->isProduction()) {
             Rol::firstOrCreate(
@@ -62,6 +63,7 @@ class DatabaseSeeder extends Seeder
                 Producto::firstOrCreate(['nombre' => $nombre], compact('descripcion', 'precio', 'stock'));
             }
         }
+        // ejemplo:fin
     }
 
     private function passwordInicial(): string
