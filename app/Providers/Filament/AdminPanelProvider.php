@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\AvatarLocal;
 use App\Filament\Auth\EditarPerfil;
 use App\Filament\Auth\Login;
+use App\Http\Middleware\ExigirCambioDePassword;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -56,6 +57,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // Persistente: también se revisa en cada acción, no solo al abrir la página.
+            ->authMiddleware([ExigirCambioDePassword::class], isPersistent: true);
     }
 }

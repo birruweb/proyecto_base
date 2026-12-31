@@ -31,7 +31,7 @@ Necesitas PHP 8.3+ con las extensiones `intl`, `zip`, `pdo_mysql` y `mbstring`, 
    php artisan serve
    ```
 
-5. Abre http://localhost:8000 y entra con `admin` / `Admin123!`. Cambia la contraseña en tu perfil.
+5. Abre http://localhost:8000 y entra con `admin` / `Admin123!`. Te pedirá cambiar la contraseña.
 
 **XAMPP:** revisa tu versión con `php -v`; muchas instalaciones traen PHP 8.2 y no alcanza. Quita el `;` de `extension=intl` y `extension=zip` en `C:\xampp\php\php.ini`. Usa `php artisan serve`, no la carpeta `htdocs`.
 
@@ -217,6 +217,7 @@ Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da 
 - No se puede eliminar un rol que tenga usuarios.
 - Desactivar a alguien le corta el acceso de inmediato.
 - El login limita los intentos seguidos.
+- La contraseña que pone otra persona es temporal: al entrar, el usuario debe cambiarla. Se apaga con `CAMBIAR_PASSWORD_TEMPORAL=false` en `.env`.
 
 Dar permisos de **Usuarios** y **Roles** juntos equivale casi a ser superadmin, porque esa persona puede crear un rol con todo y asignarlo a otra cuenta. Por eso el rol Administrador que viene incluido solo puede ver los roles.
 

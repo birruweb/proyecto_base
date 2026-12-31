@@ -44,6 +44,7 @@ Es un sistema propio, sin paquete de roles. La cadena es:
 - `strictAuthorization()` está activo: si falta la Policy o el método que Filament consulta, lanza una excepción. `ModuloPolicy` no define `restore`, `forceDelete` ni `reorder`; agrégalos si usas esas funciones.
 - `DeleteBulkAction` solo consulta `deleteAny`, no `delete` por registro. Por eso Usuarios y Roles no tienen borrado masivo: se saltaría sus reglas. Si lo agregas, usa `->authorizeIndividualRecords('delete')`.
 - Fuera de producción, la carga diferida (lazy loading) lanza un error. Precarga las relaciones en `getEloquentQuery()`, como hacen `UsuarioResource` y `RolResource`.
+- `users.debe_cambiar_password` se marca solo en `User::booted()` cuando otra persona pone la contraseña; `ExigirCambioDePassword` manda a `EditarPerfil` hasta que se cambie. La factory lo deja en `false`.
 - El login usa `usuario`, no correo; `email` puede ser nulo.
 - `DatabaseSeeder` debe poder ejecutarse varias veces sin duplicar (hay una prueba). En producción omite los datos de ejemplo y se detiene si `ADMIN_PASSWORD` está vacía o es la de ejemplo.
 

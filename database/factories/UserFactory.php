@@ -21,6 +21,7 @@ class UserFactory extends Factory
             'password' => 'Password123',
             'rol_id' => fn () => Rol::create(['nombre' => Str::random(12)])->id,
             'activo' => true,
+            'debe_cambiar_password' => false,
         ];
     }
 

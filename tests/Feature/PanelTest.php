@@ -88,6 +88,12 @@ class PanelTest extends TestCase
         $this->assertNotNull(User::sole()->ultimo_acceso);
         $this->assertSame(3, Producto::count());
 
+        // La contraseña de ejemplo es temporal: primero hay que cambiarla.
+        $this->get('/admin')->assertRedirect('/admin/profile');
+        auth()->user()->update(['password' => 'Propia2026']);
+        session()->flush(); // la sesión de prueba guarda la contraseña anterior
+        $this->entrar(User::sole());
+
         foreach (['', '/productos', '/usuarios', '/roles', '/roles/crear', '/profile'] as $ruta) {
             $this->get('/admin'.$ruta)->assertOk();
         }
@@ -463,6 +469,48 @@ class PanelTest extends TestCase
     }
 
     // ---------- Perfil ----------
+
+    public function test_una_password_puesta_por_otro_se_cambia_al_entrar(): void
+    {
+        $jefe = $this->entrar(User::factory()->superadmin()->create());
+        $datos = ['name' => 'Ana', 'usuario' => 'ana', 'rol_id' => $jefe->rol_id, 'password' => 'Temporal123'];
+        Livewire::test(ListUsuarios::class)->callAction(CreateAction::class, $datos)->assertHasNoFormErrors();
+        $ana = User::firstWhere('usuario', 'ana');
+        $this->assertTrue($ana->debe_cambiar_password);
+
+        $this->entrar($ana);
+        foreach (['', '/productos', '/usuarios', '/roles'] as $ruta) {
+            $this->get('/admin'.$ruta)->assertRedirect('/admin/profile');
+        }
+        $this->get('/admin/profile')->assertOk()->assertSee('Cambia tu contraseña');
+
+        $perfil = Livewire::test(EditarPerfil::class);
+        $perfil->call('save')->assertHasFormErrors(['password', 'passwordConfirmation', 'currentPassword']);
+        $perfil->fillForm(['password' => 'Temporal123', 'passwordConfirmation' => 'Temporal123', 'currentPassword' => 'Temporal123'])
+            ->call('save')->assertHasFormErrors(['password']);
+        $this->assertTrue($ana->refresh()->debe_cambiar_password);
+        $perfil->fillForm(['password' => 'Mia2026xx', 'passwordConfirmation' => 'Mia2026xx', 'currentPassword' => 'Temporal123'])
+            ->call('save')->assertHasNoFormErrors()->assertRedirect('/admin');
+
+        $this->assertFalse($ana->refresh()->debe_cambiar_password);
+        $this->assertSame('Ana', $ana->name);
+        session()->flush(); // la sesión de prueba guarda la contraseña anterior
+        $this->entrar($ana);
+        $this->get('/admin/productos')->assertOk();
+
+        // Editar otros datos no la vuelve temporal; ponerle otra contraseña sí.
+        $this->entrar($jefe);
+        Livewire::test(ListUsuarios::class)->callAction($this->enFila('edit', $ana), ['name' => 'Ana López']);
+        $this->assertFalse($ana->refresh()->debe_cambiar_password);
+        Livewire::test(ListUsuarios::class)->callAction($this->enFila('edit', $ana), ['password' => 'Otra12345']);
+        $this->assertTrue($ana->refresh()->debe_cambiar_password);
+
+        // Se puede apagar desde el .env.
+        config(['base.cambiar_password_temporal' => false]);
+        session()->flush();
+        $this->entrar($ana);
+        $this->get('/admin/productos')->assertOk();
+    }
 
     public function test_cambiar_mi_password_pide_la_actual(): void
     {

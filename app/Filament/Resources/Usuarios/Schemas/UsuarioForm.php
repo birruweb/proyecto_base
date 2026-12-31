@@ -60,7 +60,11 @@ class UsuarioForm
                     ->required(fn (string $operation): bool => $operation === 'create')
                     // Al editar, vacío significa "déjala como está".
                     ->dehydrated(fn (?string $state): bool => filled($state))
-                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'Déjala vacía para no cambiarla.' : null)
+                    ->helperText(fn (string $operation): ?string => match (true) {
+                        $operation === 'edit' => 'Déjala vacía para no cambiarla.',
+                        (bool) config('base.cambiar_password_temporal') => 'Es temporal: al entrar se le pedirá que la cambie.',
+                        default => null,
+                    })
                     ->columnSpanFull(),
                 Toggle::make('activo')
                     ->default(true)

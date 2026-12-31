@@ -27,8 +27,27 @@ class User extends Authenticatable implements FilamentUser
         return [
             'password' => 'hashed', // se cifra sola al guardar
             'activo' => 'boolean',
+            'debe_cambiar_password' => 'boolean',
             'ultimo_acceso' => 'datetime',
         ];
+    }
+
+    /**
+     * La contraseña es temporal si la puso otra persona, y deja de serlo
+     * cuando el propio usuario la cambia.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $usuario): void {
+            $usuario->debe_cambiar_password ??= true;
+        });
+
+        static::updating(function (self $usuario): void {
+            // Sin sesión no cuenta: al entrar, Laravel puede volver a cifrar la misma contraseña.
+            if ($usuario->isDirty('password') && auth()->check()) {
+                $usuario->debe_cambiar_password = ! $usuario->is(auth()->user());
+            }
+        });
     }
 
     public function rol(): BelongsTo
@@ -48,6 +67,11 @@ class User extends Authenticatable implements FilamentUser
     public function esSuperadmin(): bool
     {
         return $this->rol->es_superadmin;
+    }
+
+    public function debeCambiarPassword(): bool
+    {
+        return config('base.cambiar_password_temporal') && $this->debe_cambiar_password;
     }
 
     public function puede(Modulo $modulo, Accion $accion): bool
