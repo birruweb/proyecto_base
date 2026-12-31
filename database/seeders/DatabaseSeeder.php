@@ -22,14 +22,17 @@ class DatabaseSeeder extends Seeder
                 ->forceFill(['es_superadmin' => true]);
         $superadmin->save();
 
-        // Todos los módulos, sin eliminar. Después se ajusta en Roles y permisos.
+        // Todos los módulos, sin eliminar. Los roles solo los ve: si pudiera crearlos,
+        // haría uno con más permisos que el suyo.
         Rol::firstOrCreate(
             ['nombre' => 'Administrador'],
             [
-                'descripcion' => 'Todos los módulos, sin eliminar',
+                'descripcion' => 'Todos los módulos, sin eliminar ni cambiar roles',
                 'permisos' => collect(Modulo::cases())
                     ->mapWithKeys(fn (Modulo $modulo): array => [
-                        $modulo->value => [Accion::Ver->value, Accion::Crear->value, Accion::Editar->value],
+                        $modulo->value => $modulo === Modulo::Roles
+                            ? [Accion::Ver->value]
+                            : [Accion::Ver->value, Accion::Crear->value, Accion::Editar->value],
                     ])
                     ->all(),
             ],

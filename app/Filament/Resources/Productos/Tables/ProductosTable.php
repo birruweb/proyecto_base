@@ -10,6 +10,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -47,7 +48,9 @@ class ProductosTable
                 Filter::make('stock_bajo')
                     ->label('Stock bajo')
                     ->query(fn (Builder $query): Builder => $query->stockBajo()),
-            ])
+            ], layout: FiltersLayout::AboveContent)
+            // Filtra al cambiar cada opción, sin botón de aplicar.
+            ->deferFilters(false)
             ->recordActions([
                 InfoRegistroAction::make(),
                 EditAction::make(),

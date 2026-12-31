@@ -8,6 +8,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -42,7 +43,9 @@ class UsuariosTable
                 SelectFilter::make('rol')
                     ->relationship('rol', 'nombre'),
                 TernaryFilter::make('activo'),
-            ])
+            ], layout: FiltersLayout::AboveContent)
+            // Filtra al cambiar cada opción, sin botón de aplicar.
+            ->deferFilters(false)
             ->recordActions([
                 InfoRegistroAction::make(),
                 // authorizationTooltip: en vez de ocultar el botón, explica por qué no se puede.

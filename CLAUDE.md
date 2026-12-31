@@ -30,7 +30,7 @@ Es un sistema propio, sin paquete de roles. La cadena es:
 
 `Policy` → `User::puede(Modulo, Accion)` → `Rol::permite()` → JSON `roles.permisos` (`{"productos": ["ver", "crear"]}`)
 
-- Cada usuario tiene un solo rol. `es_superadmin` ignora los permisos y no es fillable a propósito: se asigna con `forceFill`. Solo lo tiene el rol Superadmin; Administrador es un rol normal (todo menos eliminar) y ambos los crea `DatabaseSeeder`.
+- Cada usuario tiene un solo rol. `es_superadmin` ignora los permisos y no es fillable a propósito: se asigna con `forceFill`. Solo lo tiene el rol Superadmin; Administrador es un rol normal (todo menos eliminar; Roles solo ver) y ambos los crea `DatabaseSeeder`.
 - Sin `ver`, las demás acciones del módulo no cuentan.
 - `ModuloPolicy` traduce las acciones a métodos de Policy; cada módulo hereda e indica su `Modulo`. `UserPolicy` y `RolPolicy` añaden las reglas contra la escalada de privilegios. Devuelven `Response::deny('motivo')`, que la tabla muestra con `->authorizationTooltip()`.
 - Parte de esas reglas vive en `UsuarioForm`, no en la Policy: no cambiarse el rol ni desactivarse a uno mismo, y no asignar el rol Superadmin sin serlo.

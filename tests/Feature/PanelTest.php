@@ -323,8 +323,9 @@ class PanelTest extends TestCase
 
         foreach (Modulo::cases() as $modulo) {
             $this->assertTrue($rol->permite($modulo, Accion::Ver));
-            $this->assertTrue($rol->permite($modulo, Accion::Crear));
-            $this->assertTrue($rol->permite($modulo, Accion::Editar));
+            // Los roles solo los ve; así no puede crear uno con más permisos.
+            $this->assertSame($modulo !== Modulo::Roles, $rol->permite($modulo, Accion::Crear));
+            $this->assertSame($modulo !== Modulo::Roles, $rol->permite($modulo, Accion::Editar));
             $this->assertFalse($rol->permite($modulo, Accion::Eliminar));
         }
     }

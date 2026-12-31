@@ -141,7 +141,7 @@ Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da 
 ## Roles que ya trae
 
 - **Superadmin:** acceso total. No se puede editar ni eliminar.
-- **Administrador:** ver, crear y editar en todos los módulos, sin eliminar. Se puede ajustar en **Roles y permisos**. Si agregas un módulo después de correr los seeders, márcale ahí los permisos.
+- **Administrador:** ver, crear y editar en todos los módulos, sin eliminar. En **Roles y permisos** solo puede ver. Se puede ajustar en **Roles y permisos**. Si agregas un módulo después de correr los seeders, márcale ahí los permisos.
 - **Consulta:** solo ve productos. Es de ejemplo y no se crea en producción.
 
 ## Reglas que ya trae
@@ -153,7 +153,7 @@ Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da 
 - Desactivar a alguien le corta el acceso de inmediato.
 - El login limita los intentos seguidos.
 
-Dar permisos de **Usuarios** y **Roles** juntos equivale casi a ser superadmin, porque esa persona puede crear un rol con todo y asignarlo a otra cuenta. El rol Administrador que viene incluido los tiene: dáselo solo a gente de confianza.
+Dar permisos de **Usuarios** y **Roles** juntos equivale casi a ser superadmin, porque esa persona puede crear un rol con todo y asignarlo a otra cuenta. Por eso el rol Administrador que viene incluido solo puede ver los roles.
 
 ## Pruebas
 
