@@ -2,12 +2,10 @@
 
 namespace App\Filament\Resources\Productos\Pages;
 
-use App\Filament\Resources\Productos\Exports\ProductosExcel;
+use App\Filament\Actions\ExportarExcelAction;
 use App\Filament\Resources\Productos\ProductoResource;
-use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 // ManageRecords = crear y editar en un modal, sin salir de la tabla.
 class ListProductos extends ManageRecords
@@ -17,12 +15,17 @@ class ListProductos extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            // Exporta lo que se ve en la tabla: respeta búsqueda, filtros y orden.
-            Action::make('exportar')
-                ->label('Exportar a Excel')
-                ->icon(asset('img/excel.svg'))
-                ->color('gray')
-                ->action(fn (): StreamedResponse => ProductosExcel::descargar($this->getTableQueryForExport())),
+            ExportarExcelAction::make()
+                ->columnas([
+                    'Nombre' => 'nombre',
+                    'Descripción' => 'descripcion',
+                    'Precio' => 'precio',
+                    'Stock' => 'stock',
+                    'Activo' => 'activo',
+                    'Actualizado' => 'updated_at',
+                ])
+                ->moneda(['Precio'])
+                ->anchos(['Nombre' => 35, 'Descripción' => 50, 'Precio' => 14, 'Stock' => 14, 'Activo' => 14, 'Actualizado' => 18]),
             CreateAction::make(),
         ];
     }

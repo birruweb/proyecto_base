@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Accion;
 use App\Enums\Modulo;
+use App\Filament\Actions\ExportarExcelAction;
+use App\Filament\Actions\FormatoExcel;
 use App\Filament\Actions\InfoRegistroAction;
 use App\Filament\Auth\EditarPerfil;
 use App\Filament\Auth\Login;
@@ -20,9 +22,12 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -40,6 +45,21 @@ class PanelTest extends TestCase
     private function enFila(string $accion, $registro): TestAction
     {
         return TestAction::make($accion)->table($registro);
+    }
+
+    /** Contenido de la primera hoja de un Excel descargado. */
+    private function hojaDeExcel(array $descarga): string
+    {
+        $archivo = tempnam(sys_get_temp_dir(), 'xlsx');
+
+        file_put_contents($archivo, base64_decode($descarga['content']));
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($archivo));
+        $hoja = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        unlink($archivo);
+
+        return $hoja;
     }
 
     // ---------- Acceso ----------
@@ -165,14 +185,7 @@ class PanelTest extends TestCase
             ->assertFileDownloaded('productos-'.now()->format('Y-m-d').'.xlsx')
             ->effects['download'];
 
-        $archivo = tempnam(sys_get_temp_dir(), 'xlsx');
-
-        file_put_contents($archivo, base64_decode($descarga['content']));
-        $zip = new ZipArchive;
-        $this->assertTrue($zip->open($archivo));
-        $hoja = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $zip->close();
-        unlink($archivo);
+        $hoja = $this->hojaDeExcel($descarga);
 
         $this->assertStringContainsString('Descripción', $hoja);
         $this->assertStringContainsString('<v>120.5</v>', $hoja);
@@ -181,6 +194,42 @@ class PanelTest extends TestCase
         // Un texto con "=" se guarda como texto, no como fórmula.
         $this->assertStringContainsString('<t>=1+1</t>', $hoja);
         $this->assertStringNotContainsString('<f>', $hoja);
+    }
+
+    public function test_el_boton_de_excel_se_adapta_a_cada_modulo(): void
+    {
+        $admin = $this->entrar(User::factory()->superadmin()->create());
+
+        // Otro módulo, con una relación, una función y otro nombre de archivo.
+        $usuarios = new class extends ListUsuarios
+        {
+            protected function getHeaderActions(): array
+            {
+                return [
+                    ExportarExcelAction::make()
+                        ->label('Descargar lista')
+                        ->archivo('personal')
+                        ->columnas([
+                            'Rol' => 'rol.nombre',
+                            'Saludo' => fn (User $usuario): string => "Hola {$usuario->usuario}",
+                        ]),
+                    ExportarExcelAction::make('reporte')->formato(ReporteDePrueba::class),
+                ];
+            }
+        };
+
+        $pagina = Livewire::test($usuarios::class)->assertSee('Descargar lista');
+
+        $hoja = $this->hojaDeExcel($pagina->callAction('exportar')
+            ->assertFileDownloaded('personal-'.now()->format('Y-m-d').'.xlsx')->effects['download']);
+        $this->assertStringContainsString('<t>Superadmin</t>', $hoja);
+        $this->assertStringContainsString("<t>Hola {$admin->usuario}</t>", $hoja);
+
+        // Formato propio: la clase escribe todo el contenido.
+        $hoja = $this->hojaDeExcel($pagina->callAction('reporte')
+            ->assertFileDownloaded('usuarios-'.now()->format('Y-m-d').'.xlsx')->effects['download']);
+        $this->assertStringContainsString('<t>Total de registros</t>', $hoja);
+        $this->assertStringContainsString('<v>1</v>', $hoja);
     }
 
     public function test_info_muestra_quien_creo_y_modifico_el_producto(): void
@@ -403,5 +452,13 @@ class PanelTest extends TestCase
             ->call('save')->assertHasNoFormErrors();
 
         $this->assertTrue(Hash::check('Nueva2026', $usuario->refresh()->password));
+    }
+}
+
+class ReporteDePrueba implements FormatoExcel
+{
+    public function escribir(Writer $excel, Builder $query): void
+    {
+        $excel->addRow(Row::fromValues(['Total de registros', $query->count()]));
     }
 }

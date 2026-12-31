@@ -72,6 +72,7 @@ Cada copia es independiente: los cambios que hagas después en esta base no le l
 | `app/Enums/Modulo.php` | Lista de módulos con permisos |
 | `app/Policies` | Quién puede hacer qué |
 | `app/Filament/Resources` | Pantallas: formulario, tabla y páginas de cada módulo |
+| `app/Filament/Actions` | Botones reutilizables: información del registro y Excel |
 | `app/Filament/Widgets` | Tarjetas y tablas del escritorio |
 | `app/Filament/Auth` | Login con usuario, perfil y avatar |
 | `app/Providers/Filament/AdminPanelProvider.php` | Color, nombre y ajustes del panel |
@@ -160,6 +161,37 @@ php artisan make:filament-resource Cliente --generate
 `--generate` lee la tabla y arma el formulario y las columnas. Después ajusta etiquetas y validaciones, usando Productos como ejemplo. Con `--simple --generate` crea y edita en un modal.
 
 **4.** Entra como superadmin y marca los permisos en **Roles y permisos**.
+
+**5. Exportar a Excel (opcional).** En la página de lista del módulo (`Pages/ListClientes.php`), agrega el botón junto al de crear:
+
+```php
+use App\Filament\Actions\ExportarExcelAction;
+
+protected function getHeaderActions(): array
+{
+    return [
+        ExportarExcelAction::make()
+            ->columnas([
+                'Nombre' => 'nombre',
+                'Teléfono' => 'telefono',
+            ]),
+        CreateAction::make(),
+    ];
+}
+```
+
+Descarga lo que se ve en la tabla, con sus filtros. Lo demás es opcional:
+
+| Para | Agrega |
+|---|---|
+| Cambiar el nombre del botón | `->label('Descargar lista')` |
+| Cambiar el nombre del archivo | `->archivo('lista-de-clientes')` |
+| Mostrar dinero | `->moneda(['Saldo'])` |
+| Ajustar anchos | `->anchos(['Nombre' => 35])` |
+| Calcular una columna | `'Total' => fn ($registro) => $registro->precio * $registro->stock` |
+| Un formato muy distinto | `->formato(MiReporteExcel::class)`, una clase que implemente `FormatoExcel` |
+
+Para poner dos botones, dale un nombre interno al segundo: `ExportarExcelAction::make('reporte')`. Si una columna usa una relación (`'rol.nombre'`), precárgala en `getEloquentQuery()`, como en `UsuarioResource`.
 
 Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da `proveedors`. En esos casos ponle el nombre al modelo con `#[Table('proveedores')]`, como en `Rol.php`, y define `$slug` y `$pluralModelLabel` en el Resource, como en `RolResource.php`.
 
