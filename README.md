@@ -39,6 +39,31 @@ Necesitas PHP 8.3+ con las extensiones `intl`, `zip`, `pdo_mysql` y `mbstring`, 
 
 Guarda en Git el `composer.lock` que se crea al instalar, para que todos usen las mismas versiones.
 
+## Empezar otro proyecto con esta base
+
+Una sola vez: en GitHub, entra a **Settings** de este repositorio y marca **Template repository**.
+
+Por cada proyecto nuevo:
+
+1. En GitHub, pulsa **Use this template → Create a new repository** y clona el repositorio nuevo.
+2. Crea su base de datos, con un nombre distinto:
+
+   ```sql
+   CREATE DATABASE mi_proyecto CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+3. Cambia `APP_NAME` y `DB_DATABASE` en `.env.example`. Hazlo **antes** de instalar; si no, usará la base de datos de este proyecto.
+4. Instala y arranca:
+
+   ```bash
+   composer setup
+   php artisan serve
+   ```
+
+Cada copia es independiente: los cambios que hagas después en esta base no le llegan. Para tener dos proyectos abiertos a la vez, inicia el segundo con `php artisan serve --port=8001`.
+
+**Que vaya más rápido en local:** activa OPcache quitando el `;` de `zend_extension=opcache` en el `php.ini` que muestra `php --ini`, y reinicia el servidor.
+
 ## Dónde está cada cosa
 
 | Carpeta | Qué hay |
