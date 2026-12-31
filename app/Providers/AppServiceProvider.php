@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Regla de contraseñas para todo el sistema.
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        // Filtros arriba de la tabla y sin botón de aplicar. Lo que indique cada tabla le gana a esto.
+        Table::configureUsing(fn (Table $table) => $table
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->deferFilters(false));
 
         // En todas las tablas, los botones de cada fila van solo con icono y su nombre en el tooltip.
         // Cada acción de fila necesita un icono; Editar y Borrar ya lo traen.

@@ -22,6 +22,8 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -171,6 +173,29 @@ class PanelTest extends TestCase
 
         Livewire::test(ListProductos::class)->callAction($this->enFila('delete', $producto));
         $this->assertModelMissing($producto);
+    }
+
+    public function test_los_filtros_van_arriba_y_al_instante_salvo_excepcion(): void
+    {
+        $this->entrar(User::factory()->superadmin()->create());
+
+        foreach ([ListProductos::class, ListUsuarios::class] as $pagina) {
+            $tabla = Livewire::test($pagina)->instance()->getTable();
+            $this->assertSame(FiltersLayout::AboveContent, $tabla->getFiltersLayout());
+            $this->assertFalse($tabla->hasDeferredFilters());
+        }
+
+        // Lo que indique una tabla le gana a la configuración general.
+        $excepcion = new class extends ListProductos
+        {
+            public function table(Table $table): Table
+            {
+                return parent::table($table)->filtersLayout(FiltersLayout::Dropdown)->deferFilters();
+            }
+        };
+        $tabla = Livewire::test($excepcion::class)->instance()->getTable();
+        $this->assertSame(FiltersLayout::Dropdown, $tabla->getFiltersLayout());
+        $this->assertTrue($tabla->hasDeferredFilters());
     }
 
     public function test_exportar_productos_a_excel_respeta_los_filtros(): void

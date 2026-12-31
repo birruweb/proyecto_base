@@ -193,6 +193,14 @@ Descarga lo que se ve en la tabla, con sus filtros. Lo demás es opcional:
 
 Para poner dos botones, dale un nombre interno al segundo: `ExportarExcelAction::make('reporte')`. Si una columna usa una relación (`'rol.nombre'`), precárgala en `getEloquentQuery()`, como en `UsuarioResource`.
 
+**6. Filtros.** Todas las tablas los muestran arriba y los aplican al instante; está en `AppServiceProvider`. Para que un módulo sea distinto, indícalo en su tabla:
+
+| Para | Escribe |
+|---|---|
+| Usar el botón "Aplicar filtros" | `->deferFilters()` |
+| Esconderlos en el botón de embudo | `->filters([...], layout: FiltersLayout::Dropdown)` |
+| Dejarlos arriba, pero plegables | `->filters([...], layout: FiltersLayout::AboveContentCollapsible)` |
+
 Laravel saca el plural en inglés. `Cliente` da `clientes`, pero `Proveedor` da `proveedors`. En esos casos ponle el nombre al modelo con `#[Table('proveedores')]`, como en `Rol.php`, y define `$slug` y `$pluralModelLabel` en el Resource, como en `RolResource.php`.
 
 ## Roles que ya trae
